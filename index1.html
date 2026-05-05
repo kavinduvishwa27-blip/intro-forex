@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPulse Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: 'Sora', sans-serif;
+            background: #000;
+        }
+
+        /* ── BLURRED BACKDROP VIDEO ── */
+        #bgVideo {
+            position: fixed;
+            inset: -10%;
+            width: 120%;
+            height: 120%;
+            object-fit: cover;
+            z-index: 0;
+            filter: blur(55px) brightness(0.5) saturate(1.6);
+            transform: scale(1.1);
+        }
+
+        /* ── MAIN VIDEO ── */
+        #videoWrap {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Radial mask: center stays sharp, edges dissolve to transparent */
+            -webkit-mask-image: radial-gradient(
+                ellipse 78% 78% at 50% 50%,
+                black 40%,
+                rgba(0,0,0,0.95) 52%,
+                rgba(0,0,0,0.7)  62%,
+                rgba(0,0,0,0.3)  72%,
+                transparent      85%
+            );
+            mask-image: radial-gradient(
+                ellipse 78% 78% at 50% 50%,
+                black 40%,
+                rgba(0,0,0,0.95) 52%,
+                rgba(0,0,0,0.7)  62%,
+                rgba(0,0,0,0.3)  72%,
+                transparent      85%
+            );
+        }
+        #introVideo {
+            max-width: 100vw;
+            max-height: 100vh;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* ── VIGNETTE ── */
+        #vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            background: radial-gradient(
+                ellipse 70% 70% at 50% 50%,
+                transparent 35%,
+                rgba(0,0,0,0.45) 70%,
+                rgba(0,0,0,0.75) 100%
+            );
+        }
+
+        /* ── BRANDING TOP ── */
+        #branding {
+            position: fixed;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            text-align: center;
+            animation: fadeDown 1s cubic-bezier(0.2,0,0,1) 0.2s both;
+            white-space: nowrap;
+        }
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateX(-50%) translateY(-16px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        .logo-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 18px 7px 8px;
+            border-radius: 50px;
+            background: rgba(3, 7, 18, 0.75);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 24px rgba(0, 240, 255, 0.08), inset 0 1px 0 rgba(255,255,255,0.06);
+        }
+        .logo-icon {
+            width: 32px; height: 32px;
+            border-radius: 9px;
+            background: rgba(0, 212, 255, 0.12);
+            border: 1px solid rgba(0, 212, 255, 0.28);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px;
+        }
+        .logo-text {
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: #fff;
+            line-height: 1.1;
+        }
+        .logo-text span {
+            color: #00f0ff;
+            text-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+        }
+        .logo-sub {
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: rgba(136, 153, 176, 0.75);
+            margin-top: 2px;
+        }
+
+        /* ── BOTTOM BAR ── */
+        #bottomBar {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            animation: fadeUp 1s cubic-bezier(0.2,0,0,1) 0.4s both;
+            white-space: nowrap;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(16px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* Progress bar */
+        #progressWrap {
+            width: 200px;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        #progressBar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00f0ff, #a78bfa, #ff6b9d);
+            border-radius: 2px;
+            transition: width 0.25s linear;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.7);
+        }
+
+        #countdownText {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            color: rgba(136, 153, 176, 0.65);
+        }
+
+        /* Skip button */
+        #skipBtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 18px;
+            border-radius: 50px;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.5);
+            font-family: 'Sora', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        #skipBtn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(0, 240, 255, 0.3);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        /* ── TRANSITION FLASH ── */
+        #flashOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            background: #030712;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.9s ease;
+        }
+        #flashOverlay.active { opacity: 1; }
+    </style>
+</head>
+<body>
+
+<!-- Blurred backdrop — same video, fills bg with matching colors -->
+<video id="bgVideo" autoplay muted playsinline preload="auto" loop>
+    <source src="hh.mp4" type="video/mp4">
+</video>
+
+<!-- Main video — natural size, sharp, centered -->
+<div id="videoWrap">
+    <video id="introVideo" autoplay muted playsinline preload="auto">
+        <source src="hh.mp4" type="video/mp4">
+    </video>
+</div>
+
+<!-- Soft vignette overlay -->
+<div id="vignette"></div>
+
+<!-- Hidden audio -->
+<audio id="introAudio" src="music2.webm" preload="auto"></audio>
+
+<!-- Top branding -->
+<div id="branding">
+    <div class="logo-pill">
+        <div class="logo-icon">📈</div>
+        <div>
+            <div class="logo-text">MarketPulse <span>Pro</span></div>
+            <div class="logo-sub">8-Strategy Confluence Engine</div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom bar: progress + skip -->
+<div id="bottomBar">
+    <div id="progressWrap">
+        <div id="progressBar"></div>
+    </div>
+    <div id="countdownText">LOADING…</div>
+    <button id="skipBtn" onclick="goToDashboard()">Skip &nbsp;→</button>
+</div>
+
+<!-- Transition overlay -->
+<div id="flashOverlay"></div>
+
+<script>
+    const video     = document.getElementById('introVideo');
+    const bgVid     = document.getElementById('bgVideo');
+    const audio     = document.getElementById('introAudio');
+    const progress  = document.getElementById('progressBar');
+    const countdown = document.getElementById('countdownText');
+    const flash     = document.getElementById('flashOverlay');
+
+    let redirected = false;
+
+    // Keep bg video in sync with main video
+    video.addEventListener('timeupdate', () => {
+        if (bgVid && Math.abs(bgVid.currentTime - video.currentTime) > 0.4) {
+            bgVid.currentTime = video.currentTime;
+        }
+    });
+
+    // ── Play audio immediately — no button ──
+    audio.volume = 0.80;
+    audio.play().catch(() => {
+        const unlock = () => {
+            audio.play().catch(() => {});
+            ['click','touchstart','keydown','scroll'].forEach(ev =>
+                document.removeEventListener(ev, unlock)
+            );
+        };
+        ['click','touchstart','keydown','scroll'].forEach(ev =>
+            document.addEventListener(ev, unlock, { passive: true })
+        );
+    });
+
+    // ── Video progress bar + countdown ──
+    video.addEventListener('timeupdate', () => {
+        if (!video.duration) return;
+        const pct = (video.currentTime / video.duration) * 100;
+        progress.style.width = pct + '%';
+        const rem = Math.ceil(video.duration - video.currentTime);
+        countdown.textContent = rem > 0 ? `LAUNCHING IN ${rem}s` : 'LAUNCHING…';
+    });
+
+    // ── Redirect when video ends ──
+    video.addEventListener('ended', goToDashboard);
+
+    // ── Redirect when audio ends (if shorter than video) ──
+    audio.addEventListener('ended', () => setTimeout(goToDashboard, 800));
+
+    // ── Smooth transition ──
+    function goToDashboard() {
+        if (redirected) return;
+        redirected = true;
+        flash.classList.add('active');
+        setTimeout(() => { window.location.href = 'index.html'; }, 900);
+    }
+
+    // ── Fallback if video can't load ──
+    video.addEventListener('error', () => setTimeout(goToDashboard, 3000));
+    setTimeout(() => { if (video.readyState === 0) goToDashboard(); }, 12000);
+</script>
+</body>
+</html>
